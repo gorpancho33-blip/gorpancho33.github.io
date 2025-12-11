@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contacto – PEC</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+  <header><div style="padding:18px"><h1>Contacto y participación</h1></div></header>
+  <nav class="site-nav">
+    <a href="index.html">Inicio</a>
+    <a href="introduccion.html">Introducción</a>
+    <a href="propuestas.html">Propuestas</a>
+    <a href="contacto.html">Contacto</a>
+  </nav>
+
+  <main class="container-page">
+    <section id="contacto">
+      <div class="grid">
+        <div class="col-6">
+          <div class="card">
+            <h3>Formulario breve</h3>
+            <form id="formContacto">
+              <div style="display:grid; gap:10px">
+                <label>Nombre
+                  <input type="text" name="nombre" required style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(255,255,255,.18); background: transparent; color: var(--text)">
+                </label>
+                <label>Correo
+                  <input type="email" name="correo" required style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(255,255,255,.18); background: transparent; color: var(--text)">
+                </label>
+                <label>Mensaje
+                  <textarea name="mensaje" rows="4" required style="width:100%; padding:8px; border-radius:8px; border:1px solid rgba(255,255,255,.18); background: transparent; color: var(--text)"></textarea>
+                </label>
+                <button class="btn" type="submit">Enviar</button>
+              </div>
+            </form>
+            <p class="note" id="formStatus"></p>
+          </div>
+        </div>
+
+        <div class="col-6">
+          <div class="card">
+            <h3>Cómo se usa la información</h3>
+            <ul class="list">
+              <li><strong>Mapa:</strong> ubicamos reportes y priorizamos acciones.</li>
+              <li><strong>Gráficos:</strong> visualizamos tendencias y necesidades.</li>
+              <li><strong>Propuestas:</strong> diseñamos soluciones con base en evidencia comunitaria.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>PEC Agua y Comunidad — Palmar de Bravo, PUE</footer>
+
+  <script>
+    // Formulario (demo local)
+    document.getElementById('formContacto').addEventListener('submit', function(e){
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const nombre = fd.get('nombre') || '';
+      document.getElementById('formStatus').textContent =
+        `Gracias, ${nombre}. Tu mensaje fue registrado (demostración local).`;
+      e.target.reset();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Datos y Gráficos – PEC</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+  <header><div style="padding:18px"><h1>Situación del agua en la comunidad: datos y gráficos</h1></div></header>
+
+  <nav class="site-nav">
+    <a href="index.html">Inicio</a>
+    <a href="uso-responsable.html">Uso responsable</a>
+    <a href="tecnologias.html">Tecnologías</a>
+    <a href="datos.html">Datos</a>
+    <a href="galeria.html">Galería</a>
+    <a href="propuestas.html">Propuestas</a>
+    <a href="contacto.html">Contacto</a>
+  </nav>
+
+  <main class="container-page">
+
+    <section>
+      <div class="grid">
+        <div class="col-8">
+          <div class="chart-panel">
+            <h3>Consumo estimado por hogar (mensual)</h3>
+            <p class="note">Arrastra el control para simular el consumo y observar el impacto en la red.</p>
+            <div class="flex">
+              <label for="sliderConsumo">Consumo promedio (litros/día):</label>
+              <input id="sliderConsumo" type="range" min="80" max="300" value="140" />
+              <span id="sliderValue">140 L/día</span>
+            </div>
+            <canvas id="chartConsumo"></canvas>
+          </div>
+        </div>
+
+        <div class="col-4">
+          <div class="chart-panel">
+            <h3>Reporte de fugas y solución</h3>
+            <canvas id="chartFugas"></canvas>
+            <p class="note">La reparación oportuna reduce pérdidas y mejora la presión para todos.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h3>Mapa interactivo (marca incidencias)</h3>
+      <p class="note">Haz clic sobre el mapa para añadir marcadores (fuga/contaminación/otro).</p>
+      <div class="card">
+        <!-- Simple placeholder SVG acting as mapa -->
+        <svg id="mapSvg" viewBox="0 0 800 400" style="width:100%; height:320px; background: linear-gradient(180deg,#e9f7ff00,#e9f7ff00); border-radius:12px; border:1px solid rgba(255,255,255,.06)">
+          <rect x="0" y="0" width="800" height="400" fill="transparent"></rect>
+          <!-- ejemplo de capas -->
+          <g id="markers"></g>
+        </svg>
+
+        <div style="margin-top:10px" class="flex">
+          <button class="btn" onclick="setMarkerType('fuga')">Fuga</button>
+          <button class="btn secondary" onclick="setMarkerType('contaminacion')">Contaminación</button>
+          <button class="btn secondary" onclick="setMarkerType('info')">Otro</button>
+          <button class="btn secondary" onclick="clearMarkers()">Borrar marcadores</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>PEC Agua y Comunidad — Palmar de Bravo, PUE</footer>
+
+  <script>
+    // --- Copié y adapté tu script original aquí ---
+    // Utilidad: scroll suave por id
+    function scrollToId(id){
+      const el = document.getElementById(id);
+      if(el){ el.scrollIntoView({behavior:'smooth', block:'start'}) }
+    }
+
+    // Gráfico simple sin librerías (línea)
+    const consumoCanvas = document.getElementById('chartConsumo');
+    const fugasCanvas   = document.getElementById('chartFugas');
+    const ctxConsumo = consumoCanvas.getContext('2d');
+    const ctxFugas   = fugasCanvas.getContext('2d');
+
+    function drawGrid(ctx, w, h){
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,.12)';
+      ctx.lineWidth = 1;
+      for(let x = 40; x < w; x += 60){ ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, h-30); ctx.stroke(); }
+      for(let y = 20; y < h-20; y += 40){ ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(w-20, y); ctx.stroke(); }
+      ctx.restore();
+    }
+    function drawAxes(ctx, w, h, title){
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,.4)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(40, 20); ctx.lineTo(40, h-30); ctx.lineTo(w-20, h-30); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.7)';
+      ctx.font = '12px system-ui';
+      ctx.fillText(title, 50, 32);
+      ctx.restore();
+    }
+
+    // Datos iniciales
+    const meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+    let consumoBase = 140; // L/día
+    let consumoMensual = meses.map((_, i) => Math.round(consumoBase * 30 * (1 + 0.03*Math.sin(i))));
+
+    function drawConsumo(){
+      const w = consumoCanvas.width, h = consumoCanvas.height;
+      ctxConsumo.clearRect(0,0,w,h);
+      drawGrid(ctxConsumo, w, h);
+      drawAxes(ctxConsumo, w, h, 'Litros por mes (estimado)');
+
+      // Escalas
+      const maxVal = Math.max(...consumoMensual) * 1.15;
+      const x0 = 40, y0 = h-30, x1 = w-20, y1 = 20;
+      const dx = (x1 - x0) / (meses.length - 1);
+      function yScale(v){ return y0 - (v/maxVal) * (y0 - y1); }
+
+      // Línea principal
+      ctxConsumo.save();
+      ctxConsumo.strokeStyle = '#22d3ee';
+      ctxConsumo.lineWidth = 2;
+      ctxConsumo.beginPath();
+      meses.forEach((m, i) => {
+        const x = x0 + dx * i;
+        const y = yScale(consumoMensual[i]);
+        if(i===0) ctxConsumo.moveTo(x,y); else ctxConsumo.lineTo(x,y);
+      });
+      ctxConsumo.stroke();
+
+      // Puntos
+      ctxConsumo.fillStyle = '#22d3ee';
+      meses.forEach((m, i) => {
+        const x = x0 + dx * i;
+        const y = yScale(consumoMensual[i]);
+        ctxConsumo.beginPath();
+        ctxConsumo.arc(x,y,3,0,Math.PI*2);
+        ctxConsumo.fill();
+        ctxConsumo.fillStyle = 'rgba(255,255,255,.7)';
+        ctxConsumo.fillText(m, x-10, y0+14);
+        ctxConsumo.fillStyle = '#22d3ee';
+      });
+
+      // Área suave (sombra)
+      ctxConsumo.beginPath();
+      ctxConsumo.moveTo(x0, y0);
+      meses.forEach((m, i) => {
+        const x = x0 + dx * i;
+        const y = yScale(consumoMensual[i]);
+        ctxConsumo.lineTo(x,y);
+      });
+      ctxConsumo.lineTo(x1, y0); ctxConsumo.closePath();
+      ctxConsumo.fillStyle = 'rgba(34,211,238,.14)';
+      ctxConsumo.fill();
+      ctxConsumo.restore();
+    }
+
+    // Barras de fugas
+    const estados = ['Reportadas','En proceso','Reparadas'];
+    let fugasData = [28, 12, 20];
+
+    function drawFugas(){
+      const w = fugasCanvas.width, h = fugasCanvas.height;
+      ctxFugas.clearRect(0,0,w,h);
+      drawGrid(ctxFugas, w, h);
+      drawAxes(ctxFugas, w, h, 'Incidentes (últimos 3 meses)');
+      const x0 = 40, y0 = h-30, x1 = w-20, y1 = 20;
+      const maxVal = Math.max(...fugasData) * 1.25;
+      const bw = 60, gap = 40;
+      const colors = ['#ef4444', '#f59e0b', '#10b981'];
+
+      estados.forEach((e, i) => {
+        const x = x0 + i * (bw + gap);
+        const hBar = ((fugasData[i]/maxVal) * (y0 - y1));
+        ctxFugas.fillStyle = colors[i];
+        ctxFugas.fillRect(x, y0 - hBar, bw, hBar);
+        ctxFugas.fillStyle = 'rgba(255,255,255,.8)';
+        ctxFugas.font = '12px system-ui';
+        ctxFugas.fillText(e, x, y0 + 14);
+        ctxFugas.fillText(fugasData[i], x + 20, y0 - hBar - 6);
+      });
+    }
+
+    // Slider interacción
+    const slider = document.getElementById('sliderConsumo');
+    const sliderVal = document.getElementById('sliderValue');
+    slider.addEventListener('input', (e) => {
+      consumoBase = Number(e.target.value);
+      sliderVal.textContent = `${consumoBase} L/día`;
+      consumoMensual = meses.map((_, i) => Math.round(consumoBase * 30 * (1 + 0.03*Math.sin(i))));
+      // también ajustamos fugas: más consumo => potencialmente más reportes
+      fugasData = [Math.round(20 + (consumoBase-120)/5), Math.round(10 + (consumoBase-120)/10), Math.round(15 + (180-consumoBase)/8)];
+      drawConsumo();
+      drawFugas();
+    });
+
+    // Mapa interactivo
+    let markerType = 'fuga';
+    const svg = document.getElementById('mapSvg');
+    function setMarkerType(type){ markerType = type; }
+    function clearMarkers(){
+      [...svg.querySelectorAll('.marker')].forEach(n => n.remove());
+    }
+    function colorFor(type){
+      if(type==='fuga') return '#ef4444';
+      if(type==='contaminacion') return '#f59e0b';
+      return '#22d3ee';
+    }
+    svg.addEventListener('click', (evt) => {
+      const pt = svg.createSVGPoint();
+      pt.x = evt.clientX; pt.y = evt.clientY;
+      const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', loc.x);
+      c.setAttribute('cy', loc.y);
+      c.setAttribute('r', 6);
+      c.setAttribute('fill', colorFor(markerType));
+      c.setAttribute('class', 'marker');
+      c.setAttribute('opacity', '0.9');
+      svg.appendChild(c);
+    });
+
+    // Inicialización
+    function init(){
+      // tamaño físico del canvas acorde al CSS
+      [consumoCanvas, fugasCanvas].forEach(cv => {
+        const rect = cv.getBoundingClientRect();
+        cv.width = Math.round(rect.width * devicePixelRatio);
+        cv.height = Math.round(rect.height * devicePixelRatio);
+        const ctx = cv.getContext('2d');
+        ctx.scale(devicePixelRatio, devicePixelRatio);
+      });
+      drawConsumo();
+      drawFugas();
+    }
+    window.addEventListener('resize', init);
+    init();
+  </script>
+
+</body>
+</html>
